@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Java Skill Assessment</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --secondary: #1e40af;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --bg: linear-gradient(135deg, #0f172a, #1e293b);
+}
+* { box-sizing: border-box; font-family: "Inter", "Segoe UI", Arial, sans-serif; }
+body { margin:0; min-height:100vh; background:var(--bg); display:flex; justify-content:center; align-items:center; padding:20px; }
+.app { width:100%; max-width:900px; }
+.card { background: rgba(255,255,255,0.95); border-radius:22px; padding:40px; box-shadow:0 30px 60px rgba(0,0,0,0.35); animation:fadeIn 0.6s ease; }
+h1,h2,h3 { text-align:center; color:#0f172a; }
+.subtitle { text-align:center; color:#475569; margin-bottom:30px; }
+input[type="text"] { width:100%; padding:15px; font-size:16px; border-radius:12px; border:1px solid #cbd5f5; }
+button { width:100%; padding:15px; margin-top:25px; font-size:16px; font-weight:600; color:#fff; border:none; border-radius:14px; cursor:pointer; background:linear-gradient(135deg, var(--primary), var(--secondary)); }
+.timer { float:right; padding:8px 16px; border-radius:999px; background:#fde68a; font-weight:600; }
+.progress { height:12px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin:25px 0; }
+.progress-bar { height:100%; width:0%; background:linear-gradient(135deg, var(--primary), var(--secondary)); }
+.option { padding:16px; margin:14px 0; border-radius:14px; background:#f8fafc; cursor:pointer; border:2px solid transparent; display:flex; align-items:center; }
+.option.selected { border-color:var(--primary); background:#eff6ff; }
+.option input { margin-right:10px; }
+.score { font-size:36px; font-weight:700; color:var(--primary); margin:20px 0; text-align:center; }
+.review-item { margin:18px 0; padding:18px; border-radius:14px; font-size:14px; }
+.correct { background:#ecfdf5; border-left:6px solid var(--success); }
+.wrong { background:#fef2f2; border-left:6px solid var(--danger); }
+.answer-correct { color:var(--success); font-weight:bold; }
+.answer-wrong { color:var(--danger); font-weight:bold; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- LOGIN -->
+<div class="card" id="login">
+  <h1>Java Programming Skill Assessment</h1>
+  <p class="subtitle">Test your Java knowledge</p>
+  <input type="text" id="studentName" placeholder="Enter your full name">
+  <button onclick="startExam()">Start Assessment</button>
+</div>
+
+<!-- QUIZ -->
+<div class="card" id="quiz" style="display:none;">
+  <span class="timer">⏱ <span id="time">120</span>s</span>
+  <h2 id="question"></h2>
+  <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+  <div id="options"></div>
+  <button onclick="nextQuestion()">Next Question</button>
+</div>
+
+<!-- RESULT -->
+<div class="card" id="result" style="display:none;">
+  <h2>Assessment Completed 🎉</h2>
+  <p id="studentResult"></p>
+  <div class="score" id="scoreResult"></div>
+  <div id="review"></div>
+  <button onclick="location.reload()">Take Assessment Again</button>
+</div>
+
+</div>
+
+<script>
+const questions = [
+  { q: "What is Java?", options: ["A database","An operating system","A programming language","A browser"], answer: 2 },
+  { q: "Which keyword is used to define a class in Java?", options: ["Class","class","new","object"], answer: 1 },
+  { q: "Which method is the entry point of Java program?", options: ["start()","run()","main()","init()"], answer: 2 },
+  { q: "Which symbol ends a Java statement?", options: [":",".",";","'"], answer: 2 },
+  { q: "Java is platform ____?", options: ["Dependent","Independent","Hardware-based","OS-based"], answer: 1 }
+];
+
+let index = 0, score = 0, timeLeft = 120;
+let timer, userAnswers = [];
+
+function startExam() {
+  if (!studentName.value.trim()) return alert("Please enter your name.");
+  login.style.display = "none";
+  quiz.style.display = "block";
+  loadQuestion();
+  timer = setInterval(updateTimer, 1000);
+}
+
+function loadQuestion() {
+  const q = questions[index];
+  question.textContent = `Question ${index + 1}: ${q.q}`;
+  progressBar.style.width = ((index + 1) / questions.length) * 100 + "%";
+  options.innerHTML = "";
+
+  q.options.forEach((opt, i) => {
+    const inputId = `q${index}_opt${i}`;
+    const label = document.createElement("label");
+    label.className = "option";
+    label.setAttribute("for", inputId);
+    label.innerHTML = `<input type="radio" id="${inputId}" name="option" value="${i}"> ${opt}`;
+    label.onclick = () => {
+      document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+      label.classList.add("selected");
+    };
+    options.appendChild(label);
+  });
+}
+
+function nextQuestion() {
+  const selected = document.querySelector('input[name="option"]:checked');
+  if (!selected) return alert("Please select an answer.");
+  const ans = Number(selected.value);
+  userAnswers[index] = ans;
+if (ans === questions[index].answer) score++;
+  index++;
+  index < questions.length ? loadQuestion() : finishExam();
+}
+
+function updateTimer() {
+  timeLeft--;
+  time.textContent = timeLeft;
+  if (timeLeft <= 0) finishExam();
+}
+
+function finishExam() {
+  clearInterval(timer);
+  quiz.style.display = "none";
+  result.style.display = "block";
+
+  studentResult.textContent = `Student Name: ${studentName.value}`;
+  scoreResult.textContent = `Score: ${score} / ${questions.length}`;
+  review.innerHTML = "<h3>Answer Review</h3>";
+
+  questions.forEach((q, i) => {
+    const isCorrect = userAnswers[i] === q.answer;
+    review.innerHTML += `
+      <div class="review-item ${isCorrect ? "correct" : "wrong"}">
+        <strong>Q${i + 1}:</strong> ${q.q}<br>
+        <strong>Your Answer:</strong>
+        <span class="${isCorrect ? "answer-correct" : "answer-wrong"}">
+          ${q.options[userAnswers[i]] ?? "No Answer"}
+        </span><br>
+        <strong>Correct Answer:</strong>
+        <span class="answer-correct">${q.options[q.answer]}</span>
+      </div>`;
+  });
+}
+</script>
+</body>
+</html>
